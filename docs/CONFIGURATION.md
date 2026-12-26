@@ -681,7 +681,10 @@ Print Screen, such as ShareX or Greenshot, receives it. On Windows and macOS,
 the `Screenshot` and `CaptureRegion` actions press the system's own screenshot
 shortcuts instead.
 
-Keypad keys have their own names, since `+` separates chord tokens and a keypad
+`+` (or `Plus`) is another name for the `=` key, so `Cmd++` and `Cmd+Plus` are
+Zoom In. No Shift is added, and the shortcut is saved and shown as `Cmd+=`.
+
+Keypad keys have their own names, since a keypad
 digit is a different key from the top-row one: `Numpad0`–`Numpad9`,
 `NumpadPlus`, `NumpadMinus`, `NumpadMultiply`, `NumpadDivide`, `NumpadDecimal`,
 `NumpadEnter`, and `NumpadEquals` (the `=` key on Mac keypads), as in

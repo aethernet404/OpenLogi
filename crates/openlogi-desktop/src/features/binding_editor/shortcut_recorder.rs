@@ -20,6 +20,7 @@ pub(crate) enum Recording {
     /// a press as the character it types, without Shift (`}` for Shift+]),
     /// and which key types that character depends on the keyboard layout.
     /// The recorder cannot tell which chord was pressed, so it records none.
+    /// `+` is the exception: a chord can name that character itself.
     ShiftedSymbol,
 }
 
@@ -34,7 +35,8 @@ impl Recording {
     /// layout whose shifted character is a key a chord can name (Shift+7
     /// types `/` on German), recorded as a different chord.
     pub(crate) fn from_press(keystroke: &Keystroke, held: Modifiers) -> Self {
-        if held.shift && !keystroke.modifiers.shift && is_symbol(&keystroke.key) {
+        let key = keystroke.key.as_str();
+        if held.shift && !keystroke.modifiers.shift && key != "+" && is_symbol(key) {
             return Self::ShiftedSymbol;
         }
         Self::from(keystroke)

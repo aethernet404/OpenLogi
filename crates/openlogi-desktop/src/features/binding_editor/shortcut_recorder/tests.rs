@@ -79,6 +79,16 @@ fn shift_with_a_digit_or_symbol_key_is_not_recorded() {
     }
 }
 
+/// Zoom In is typed as Cmd++, which US layouts report as `+` with Shift held.
+#[test]
+fn plus_records_with_or_without_shift() {
+    let expected = chord(&format!("{}++", logo()));
+    let without_shift = reported("+").modifiers;
+    for held in [CMD_SHIFT, without_shift] {
+        assert_eq!(Recording::from_press(&reported("+"), held), expected);
+    }
+}
+
 #[test]
 fn shift_that_gpui_keeps_still_records() {
     let press = |keystroke: &'static str| {

@@ -1,5 +1,6 @@
 //! Platform-neutral keyboard shortcut vocabulary and parser.
 
+use std::borrow::Cow;
 use std::str::FromStr;
 
 use nutype::nutype;
@@ -290,6 +291,14 @@ impl FromStr for KeyCombo {
         if input.is_empty() {
             return Err(KeyComboParseError::Empty);
         }
+        // `+` separates tokens, so it names a key only as the whole chord or
+        // straight after a separator (`Cmd++`). Spell that one out first.
+        let input = match input.strip_suffix('+') {
+            Some(head) if head.is_empty() || head.trim_end().ends_with('+') => {
+                Cow::Owned(format!("{head}plus"))
+            }
+            _ => Cow::Borrowed(input),
+        };
 
         let mut modifiers = Modifiers::empty();
         let mut key = None;
@@ -368,6 +377,9 @@ fn parse_key(token: &str) -> Result<KeyboardUsage, KeyComboParseError> {
             "backspace" => 0x2a,
             "tab" => 0x2b,
             "space" => 0x2c,
+            // The character `+` shares the `=` key, and apps take Cmd+= as
+            // Cmd++ (Zoom In), so no Shift is added. It saves as `=`.
+            "plus" => 0x2e,
             "printscreen" | "print-screen" | "print" | "prtsc" | "prtscn" | "prtscr" => 0x46,
             "insert" | "ins" => 0x49,
             "home" => 0x4a,
@@ -442,6 +454,50 @@ mod tests {
         assert!(combo.has_option());
         assert_eq!(combo.key().code(), 0x50);
         assert_eq!(combo.rendered_label(), "Ctrl+Alt+Left");
+    }
+
+    #[test]
+    fn plus_names_the_equals_key_and_saves_as_it() {
+        let equals = "Cmd+=".parse::<KeyCombo>().expect("valid shortcut");
+        assert_eq!(equals.key().code(), 0x2e);
+        for text in ["Cmd++", "Cmd+Plus", "cmd+plus", " Cmd + + "] {
+            let combo = text.parse::<KeyCombo>().expect(text);
+            assert_eq!(combo, equals, "{text}");
+            assert!(!combo.has_shift(), "{text}");
+            assert_eq!(combo.rendered_label(), "Cmd+=", "{text}");
+        }
+        for text in ["+", "Plus"] {
+            let combo = text.parse::<KeyCombo>().expect(text);
+            assert_eq!(combo.rendered_label(), "=", "{text}");
+        }
+        let shifted = "Cmd+Shift++".parse::<KeyCombo>().expect("valid shortcut");
+        assert_eq!(shifted.rendered_label(), "Cmd+Shift+=");
+
+        let minus = "Cmd+-".parse::<KeyCombo>().expect("valid shortcut");
+        assert_eq!(minus.key().code(), 0x2d);
+        assert_eq!(minus.rendered_label(), "Cmd+-");
+
+        let keypad = "Cmd+NumpadPlus"
+            .parse::<KeyCombo>()
+            .expect("valid shortcut");
+        assert_eq!(keypad.key().code(), 0x57);
+    }
+
+    #[test]
+    fn a_stray_plus_is_rejected() {
+        for text in ["Cmd+", "++", "Cmd+++", "+Cmd", "Cmd++K", "Cmd+=+"] {
+            assert!(
+                matches!(
+                    text.parse::<KeyCombo>(),
+                    Err(KeyComboParseError::UnknownToken(_))
+                ),
+                "{text}"
+            );
+        }
+        assert_eq!(
+            "Cmd+K++".parse::<KeyCombo>(),
+            Err(KeyComboParseError::MultipleKeys)
+        );
     }
 
     #[test]
